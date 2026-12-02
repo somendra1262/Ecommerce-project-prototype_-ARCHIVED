@@ -1,0 +1,34 @@
+
+<html>
+<head>
+    <meta charset="UTF-8">
+</head>
+<body>
+    {% for product in found_results %}
+
+        {% set doc = product["document"] %}
+
+        <img src="{{ doc['thumbnail_url'] }}">
+
+        <h3>{{ doc["name"] }}</h3>
+
+        <p>Product Type: {{ doc["product_type"] }}</p>
+
+        <h4>Features:</h4>
+
+        {% for feature in doc["features"] %}
+            <p>{{ feature }}</p>
+        {% endfor %}
+
+        <h4>Available Variants:</h4>
+
+        {% for sku in doc["variant_skus"] %}
+            <p>{{ sku }}</p>
+        {% endfor %}
+
+        <hr>
+
+    {% endfor %}
+</body>
+</html>
+
