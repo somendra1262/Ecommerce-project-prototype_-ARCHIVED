@@ -12,6 +12,7 @@ import json
 import typsense_search as t
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from database import SessionLocal
 app=FastAPI()
 templates=Jinja2Templates(directory="/home/debian14/major_project")
 @app.post("/register_c")
@@ -38,13 +39,55 @@ async def root():
 @app.post("/send_OTP_login")
 async def sendotplogin(email:Annotated[str,Form()],password:Annotated[str,Form()]):
     #code to check if the email is in the database
+    with SessionLocal() as db:
+        q=text("select * from customer where customer.email="+email)
+        q1=text("select * from vendor where vendor.email="+email)
+        qresult=db.execute(q)
+        q1result=db.execute(q1)
+        email_check=0
+        for i in qresult:
+            email_check+=1
+        for i in q1result:
+            email_check+1
+        if email_check<1:
+            f=open('home/debian14/major_project/no_account.html','r')
+            return HTMLResponse(f.read())
     #code to send an OTP to that email
+    otp="".join(secrets.choice("0123456789") for i in range(6))
+    mail=MIMEMultipart()
+    mail["From"]="singhsavi333@gmail.com"
+    mail["To"]=email
+    mail["Subject"]="Your one time password"
+    mail.attach(MIMEText(f"Your OTP for registering is: {otp}","plain"))
+    smtpserver=smtplib.SMTP("smtp.gmail.com",587)
+    smtpserver.starttls()
+    smtpserver.login(mail["From"],"olej xwui swyc ayes")
+    smtpserver.sendmail(mail["From"],mail["To"],mail.as_string())
+    smtpserver.quit()
+    
     #code to retain the OTP for five minutes in redis
-    #code to generate a JWT token for all routes starting with /v1
-    pass
+    r=redis.Redis(host="localhost", port=6379,db=0,decode_responses=True)
+    r.set(otp,json.dumps({"email":email,"password":password}),ex=300)
+    f=open('/home/debian14/major_project/verify_OTP.html','r')
+    response=HTMLResponse(f.read())
+    response.set_cookie(key="email",value=email,path="/verify_OTP",httponly=True,samesite="lax")
+    return response
     
 @app.post("/send_OTP_register_customer")
 async def sendotpregister_c(email:Annotated[str,Form()],password:Annotated[str,Form()]):
+    with SessionLocal() as db:
+        q=text("select * from customer where customer.email="+email)
+        q1=text("select * from vendor where vendor.email="+email)
+        qresult=db.execute(q)
+        q1result=db.execute(q1)
+        email_check=0
+        for i in qresult:
+            email_check+=1
+        for i in q1result:
+            email_check+1
+        if email_check>0:
+            f=open('home/debian14/major_project/already_exists.html','r')
+            return HTMLResponse(f.read())
     otp="".join(secrets.choice("0123456789") for i in range(6))
     mail=MIMEMultipart()
     mail["From"]="singhsavi333@gmail.com"
